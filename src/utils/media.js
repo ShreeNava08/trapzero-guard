@@ -110,7 +110,7 @@ export function generateSampleWarrantImage() {
   ctx.fillStyle = '#64748B';
   ctx.font = 'italic 14px Arial, sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('SYNTHETIC DEMO IMAGE FOR TESTING FRAUD SHIELD AI VISION', 52, 575);
+  ctx.fillText('SYNTHETIC DEMO IMAGE FOR TESTING TRAPZERO AI VISION', 52, 575);
 
   const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
   const commaIdx = dataUrl.indexOf(',');

@@ -163,7 +163,7 @@ export default function ResultPanel({ result, originalMessage, onOpenSafetyCard 
         : '- None flagged';
 
     const reportText = [
-      'FRAUD SHIELD — CYBERCRIME REPORT SUMMARY (1930 / cybercrime.gov.in)',
+      'TRAPZERO — CYBERCRIME REPORT SUMMARY (1930 / cybercrime.gov.in)',
       `Date & Time: ${now}`,
       `Scam Type: ${result.scam_pattern || 'Suspected Authority Scam'}`,
       `Risk Score: ${riskScore}% (${result.verdict})`,

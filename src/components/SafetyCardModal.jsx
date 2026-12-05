@@ -35,7 +35,7 @@ export default function SafetyCardModal({ open, onClose }) {
 
     ctx.fillStyle = '#FBBF24';
     ctx.font = 'bold 34px Arial, sans-serif';
-    ctx.fillText('FRAUD SHIELD — EMERGENCY FAMILY SAFETY CARD', 60, 88);
+    ctx.fillText('TRAPZERO — EMERGENCY FAMILY SAFETY CARD', 60, 88);
 
     ctx.fillStyle = '#CBD5E1';
     ctx.font = '22px Arial, sans-serif';
@@ -92,7 +92,7 @@ export default function SafetyCardModal({ open, onClose }) {
     ctx.fillText('Report online: cybercrime.gov.in', 646, 592);
 
     const link = document.createElement('a');
-    link.download = 'fraud-shield-family-card.png';
+    link.download = 'trapzero-family-card.png';
     link.href = canvas.toDataURL('image/png');
     link.click();
   };
@@ -184,7 +184,7 @@ export default function SafetyCardModal({ open, onClose }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-[#FBBF24] font-extrabold text-sm tracking-wide uppercase">
               <ShieldCheck className="h-5 w-5 text-[#22D3EE]" />
-              Fraud Shield • Emergency Card
+              TrapZero • Emergency Card
             </div>
             {ownerName.trim() && (
               <span className="rounded-full bg-white/10 px-3 py-0.5 text-xs font-semibold text-slate-200">

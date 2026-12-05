@@ -303,7 +303,7 @@ export async function analyzeTextWithGroq({ text, scenariosSelected = [] }) {
     'qwen/qwen3.8-27b',
   ].filter(Boolean);
 
-  const systemPrompt = `You are Fraud Shield, an emergency AI protector helping scared, non-tech-savvy people in India (elderly parents, students, first-time smartphone users) spot Stage 02 ("The Hook") of scams BEFORE they lose money or data.
+  const systemPrompt = `You are TrapZero, an emergency AI protector helping scared, non-tech-savvy people in India (elderly parents, students, first-time smartphone users) spot Stage 02 ("The Hook") of scams BEFORE they lose money or data.
 
 Focus especially on: Digital Arrest, Fake Police/CBI/NCB/ED/TRAI/RBI/Customs/FedEx calls, cloned-voice emergencies, and high-pressure secrecy/urgency tactics.
 

@@ -1,4 +1,4 @@
-# Fraud Shield — Stop Digital Arrest & Fake Authority Scams
+# TrapZero — Stop Digital Arrest & Fake Authority Scams
 
 > Built for **PromptWars x Quad Bengaluru (Hack2Skill | Google for Developers | Quad AI)**  
 > **Chosen Stage:** **Stage 02 — The Hook** *(Catching panic, secrecy, and fake-authority coercion before any money or data is lost)*
@@ -6,7 +6,7 @@
 ## What Problem Does It Solve?
 Modern scams in India rarely look like spam. Fraudsters impersonate **Police, CBI, Narcotics, Customs, TRAI, or RBI** on phone and WhatsApp video calls—putting victims under fake **"Digital Arrest"**, forbidding them from talking to family, and pressuring them to transfer money to a *"verification account"* before they have time to think.
 
-**Fraud Shield** is built for **non-tech-savvy, scared, and rushed people** (elderly parents, first-time smartphone users, students):
+**TrapZero** is built for **non-tech-savvy, scared, and rushed people** (elderly parents, first-time smartphone users, students):
 - **Zero-jargon Panic UI:** Big readable buttons, custom shield logo, **A+ Large Text (Elder Mode)** toggle, calm reassurance (*"You are NOT under arrest"*), and 1-tap **"What is the caller doing?"** chips for users too stressed to type.
 - **4 Interactive Modes:**
   1. **What They Said:** Paste/type caller threats or tap quick pressure-tactic chips (plus 3 one-click test scenarios including a Safe Control test).

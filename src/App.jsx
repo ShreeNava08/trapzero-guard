@@ -404,7 +404,7 @@ export default function App() {
                 className="block text-base sm:text-lg font-extrabold tracking-tight"
                 style={{ color: 'var(--text-primary)' }}
               >
-                Fraud Shield
+                Trap<span className="text-[#22D3EE]">Zero</span>
               </span>
               <span className="hidden sm:block text-[11px] font-semibold text-[#22D3EE]">
                 Digital Arrest &amp; Call Guard
@@ -1255,7 +1255,7 @@ export default function App() {
           </a>
         </div>
         <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-          Built for PromptWars x Quad Bengaluru • Fraud Shield
+          Built for PromptWars x Quad Bengaluru • TrapZero
         </p>
       </footer>
 
