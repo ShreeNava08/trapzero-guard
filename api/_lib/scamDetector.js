@@ -167,6 +167,29 @@ export function analyzeWithLocalGuard(rawText = '') {
   };
 }
 
+function parseJsonSafely(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  const cleaned = raw
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start !== -1 && end > start) {
+      try {
+        return JSON.parse(cleaned.slice(start, end + 1));
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+}
+
 export async function analyzeTextWithGroq({ text, scenariosSelected = [] }) {
   const localBaseline = analyzeWithLocalGuard(text);
   const apiKey = process.env.GROQ_API_KEY?.trim();
@@ -178,7 +201,12 @@ export async function analyzeTextWithGroq({ text, scenariosSelected = [] }) {
     };
   }
 
-  const model = process.env.GROQ_TEXT_MODEL?.trim() || 'llama-3.3-70b-versatile';
+  const candidateModels = [
+    process.env.GROQ_TEXT_MODEL?.trim(),
+    'openai/gpt-oss-120b',
+    'openai/gpt-oss-20b',
+    'qwen/qwen3.8-27b',
+  ].filter(Boolean);
   const systemPrompt = `You are Fraud Shield, an emergency AI protector helping scared, non-tech-savvy people in India (elderly parents, students, first-time smartphone users) spot Stage 02 ("The Hook") of scams BEFORE they lose money or data.
 
 Focus especially on: Digital Arrest, Fake Police/CBI/NCB/ED/TRAI/RBI/Customs/FedEx calls, cloned-voice emergencies, and high-pressure secrecy/urgency tactics.
@@ -215,90 +243,90 @@ CRITICAL RULES:
     .filter(Boolean)
     .join('\n\n');
 
-  try {
-    const response = await fetch(`${GROQ_BASE_URL}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
+  let lastStatus = null;
+  for (const model of candidateModels) {
+    try {
+      const response = await fetch(`${GROQ_BASE_URL}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.1,
+          max_tokens: 900,
+          response_format: { type: 'json_object' },
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userContent },
+          ],
+        }),
+      });
+
+      if (!response.ok) {
+        lastStatus = response.status;
+        const errBody = await response.text();
+        console.error(`Groq analyze HTTP error (${model}):`, response.status, errBody);
+        continue;
+      }
+
+      const data = await response.json();
+      const rawContent = data?.choices?.[0]?.message?.content;
+      const parsed = parseJsonSafely(rawContent);
+      if (!parsed) {
+        console.error(`Groq analyze parse error (${model}):`, rawContent);
+        continue;
+      }
+
+      const mergedHooks =
+        Array.isArray(parsed.hooks_spotted) && parsed.hooks_spotted.length > 0
+          ? parsed.hooks_spotted
+          : localBaseline.hooks_spotted;
+
+      // Safety guard: if local deterministic rules found critical Digital Arrest / secrecy / payment coercion
+      // never allow an LLM to accidentally mark it LIKELY_SAFE.
+      let finalVerdict = ['HIGH_RISK_SCAM', 'SUSPICIOUS', 'LIKELY_SAFE'].includes(parsed.verdict)
+        ? parsed.verdict
+        : localBaseline.verdict;
+      if (localBaseline.verdict === 'HIGH_RISK_SCAM' && finalVerdict === 'LIKELY_SAFE') {
+        finalVerdict = 'HIGH_RISK_SCAM';
+      }
+
+      return {
+        verdict: finalVerdict,
+        confidence:
+          typeof parsed.confidence === 'number'
+            ? Math.max(0, Math.min(100, Math.round(parsed.confidence)))
+            : localBaseline.confidence,
+        scam_pattern: parsed.scam_pattern || localBaseline.scam_pattern,
+        stage_detected: parsed.stage_detected || localBaseline.stage_detected,
+        one_line_truth: parsed.one_line_truth || localBaseline.one_line_truth,
+        hooks_spotted: mergedHooks,
+        say_this_now: parsed.say_this_now || localBaseline.say_this_now,
+        next_steps:
+          Array.isArray(parsed.next_steps) && parsed.next_steps.length > 0
+            ? parsed.next_steps.slice(0, 4)
+            : localBaseline.next_steps,
+        reality_checks:
+          Array.isArray(parsed.reality_checks) && parsed.reality_checks.length > 0
+            ? parsed.reality_checks.slice(0, 4)
+            : localBaseline.reality_checks,
+        engine: 'groq',
         model,
-        temperature: 0.1,
-        max_tokens: 900,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userContent },
-        ],
-      }),
-    });
-
-    if (!response.ok) {
-      const errBody = await response.text();
-      console.error('Groq analyze HTTP error:', response.status, errBody);
-      return {
-        ...localBaseline,
-        engine: 'local-guard',
-        notice: `Groq API unavailable (${response.status}); switched to instant local Fraud Guard so you are still protected.`,
       };
+    } catch (err) {
+      console.error(`Groq analyze exception (${model}):`, err);
     }
-
-    const data = await response.json();
-    const rawContent = data?.choices?.[0]?.message?.content;
-    if (!rawContent) {
-      return {
-        ...localBaseline,
-        engine: 'local-guard',
-        notice: 'Empty AI response; switched to instant local Fraud Guard.',
-      };
-    }
-
-    const parsed = JSON.parse(rawContent);
-    const mergedHooks =
-      Array.isArray(parsed.hooks_spotted) && parsed.hooks_spotted.length > 0
-        ? parsed.hooks_spotted
-        : localBaseline.hooks_spotted;
-
-    // Safety guard: if local deterministic rules found critical Digital Arrest / secrecy / payment coercion
-    // never allow an LLM to accidentally mark it LIKELY_SAFE.
-    let finalVerdict = ['HIGH_RISK_SCAM', 'SUSPICIOUS', 'LIKELY_SAFE'].includes(parsed.verdict)
-      ? parsed.verdict
-      : localBaseline.verdict;
-    if (localBaseline.verdict === 'HIGH_RISK_SCAM' && finalVerdict === 'LIKELY_SAFE') {
-      finalVerdict = 'HIGH_RISK_SCAM';
-    }
-
-    return {
-      verdict: finalVerdict,
-      confidence:
-        typeof parsed.confidence === 'number'
-          ? Math.max(0, Math.min(100, Math.round(parsed.confidence)))
-          : localBaseline.confidence,
-      scam_pattern: parsed.scam_pattern || localBaseline.scam_pattern,
-      stage_detected: parsed.stage_detected || localBaseline.stage_detected,
-      one_line_truth: parsed.one_line_truth || localBaseline.one_line_truth,
-      hooks_spotted: mergedHooks,
-      say_this_now: parsed.say_this_now || localBaseline.say_this_now,
-      next_steps:
-        Array.isArray(parsed.next_steps) && parsed.next_steps.length > 0
-          ? parsed.next_steps.slice(0, 4)
-          : localBaseline.next_steps,
-      reality_checks:
-        Array.isArray(parsed.reality_checks) && parsed.reality_checks.length > 0
-          ? parsed.reality_checks.slice(0, 4)
-          : localBaseline.reality_checks,
-      engine: 'groq',
-      model,
-    };
-  } catch (err) {
-    console.error('Groq analyze exception:', err);
-    return {
-      ...localBaseline,
-      engine: 'local-guard',
-      notice: 'Network hiccup reaching Groq; switched to instant local Fraud Guard.',
-    };
   }
+
+  return {
+    ...localBaseline,
+    engine: 'local-guard',
+    notice: lastStatus
+      ? `Groq API unavailable (${lastStatus}); switched to instant local Fraud Guard so you are still protected.`
+      : 'Network hiccup reaching Groq; switched to instant local Fraud Guard.',
+  };
 }
 
 export async function transcribeAudioWithGroq({ audioBase64, mimeType = 'audio/webm', fileName = 'call.webm' }) {
@@ -348,9 +376,7 @@ export async function extractScreenshotWithGroq({ imageBase64, mimeType = 'image
 
   const candidateModels = [
     process.env.GROQ_VISION_MODEL?.trim(),
-    'meta-llama/llama-4-scout-17b-16e-instruct',
     'qwen/qwen3.8-27b',
-    'meta-llama/llama-4-maverick-17b-128e-instruct',
   ].filter(Boolean);
 
   const dataUrl = imageBase64.startsWith('data:')
@@ -398,8 +424,8 @@ Return ONLY valid JSON:
 
       const data = await response.json();
       const raw = data?.choices?.[0]?.message?.content;
-      if (!raw) continue;
-      const parsed = JSON.parse(raw);
+      const parsed = parseJsonSafely(raw);
+      if (!parsed) continue;
       return {
         extractedText: parsed.extracted_text || '',
         visualRedFlags: Array.isArray(parsed.visual_red_flags) ? parsed.visual_red_flags : [],

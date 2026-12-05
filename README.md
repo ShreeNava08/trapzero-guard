@@ -12,7 +12,7 @@ Modern scams in India rarely look like spam. Fraudsters impersonate **Police, CB
   1. **What They Said:** Paste/type caller threats or tap quick pressure-tactic chips.
   2. **Voice / Call Clip (Groq Whisper):** Record live speaker audio or upload a call clip (`whisper-large-v3-turbo`).
   3. **Fake Warrant / Chat Screenshot (Groq Vision):** Upload a screenshot of a fake arrest warrant, CBI notice, or WhatsApp threat.
-- **Sub-Second Hook Analysis (`llama-3.3-70b-versatile`):**
+- **Sub-Second Hook Analysis (`openai/gpt-oss-120b` on Groq):**
   - Clear Red / Amber / Green verdict with confidence score and **Read Aloud** voice option.
   - Quotes the exact manipulative hooks (*Isolation & Secrecy*, *Fake Authority*, *Illegal Parcel Panic*, *Coerced Payment / Screen Share*).
   - Gives a verbatim **"Say This Out Loud, Then Hang Up"** script.
@@ -26,7 +26,7 @@ Modern scams in India rarely look like spam. Fraudsters impersonate **Police, CB
 ## Tech Stack
 - **Frontend:** React 19, Vite, Tailwind CSS, Lucide Icons, Web SpeechSynthesis & MediaRecorder APIs
 - **Backend (Vercel Serverless Functions):** Node.js ES Modules (`api/analyze.js`, `api/transcribe.js`, `api/vision.js`, `api/health.js`)
-- **AI Inference:** Groq API (`llama-3.3-70b-versatile`, `whisper-large-v3-turbo`, Vision models)
+- **AI Inference:** Groq API (`openai/gpt-oss-120b`, `whisper-large-v3-turbo`, `qwen/qwen3.8-27b` Vision)
 
 ---
 
