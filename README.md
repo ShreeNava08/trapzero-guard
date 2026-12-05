@@ -1,5 +1,6 @@
 # TrapZero — Stop Digital Arrest & Fake Authority Scams
 
+> **Live App:** https://trapzero-guard.vercel.app  
 > Built for **PromptWars x Quad Bengaluru (Hack2Skill | Google for Developers | Quad AI)**  
 > **Chosen Stage:** **Stage 02 — The Hook** *(Catching panic, secrecy, and fake-authority coercion before any money or data is lost)*
 
