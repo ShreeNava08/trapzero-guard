@@ -12,3 +12,15 @@
     cursor: pointer;
   }
 }
+
+.elder-mode {
+  font-size: 1.125rem;
+}
+
+.elder-mode p,
+.elder-mode li,
+.elder-mode textarea,
+.elder-mode input {
+  font-size: 1.08rem;
+  line-height: 1.6;
+}

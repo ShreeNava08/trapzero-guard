@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
+  HelpCircle,
   ListChecks,
   OctagonAlert,
   Quote,
@@ -10,38 +11,46 @@ import {
   VolumeX,
 } from 'lucide-react';
 import EscapeKit from './EscapeKit.jsx';
+import { COUNTER_QUESTIONS } from '../data/scenarios.js';
 
 const VERDICT_THEMES = {
   HIGH_RISK_SCAM: {
-    wrapper: 'border-rose-500 bg-rose-50',
+    wrapper: 'border-rose-500 bg-rose-50/90',
     badge: 'bg-rose-700 text-white',
+    bar: 'bg-rose-600',
     label: 'STOP — LIKELY SCAM',
     icon: OctagonAlert,
     iconColor: 'text-rose-700',
   },
   SUSPICIOUS: {
-    wrapper: 'border-amber-500 bg-amber-50',
+    wrapper: 'border-amber-500 bg-amber-50/90',
     badge: 'bg-amber-700 text-white',
+    bar: 'bg-amber-500',
     label: 'BE CAREFUL — SUSPICIOUS PRESSURE',
     icon: AlertTriangle,
     iconColor: 'text-amber-700',
   },
   LIKELY_SAFE: {
-    wrapper: 'border-emerald-500 bg-emerald-50',
+    wrapper: 'border-emerald-500 bg-emerald-50/90',
     badge: 'bg-emerald-700 text-white',
+    bar: 'bg-emerald-600',
     label: 'NO SCAM HOOK DETECTED',
     icon: CheckCircle2,
     iconColor: 'text-emerald-700',
   },
 };
 
-export default function ResultPanel({ result }) {
+export default function ResultPanel({ result, onOpenSafetyCard }) {
   const [speaking, setSpeaking] = useState(false);
 
   if (!result) return null;
 
   const theme = VERDICT_THEMES[result.verdict] || VERDICT_THEMES.SUSPICIOUS;
   const VerdictIcon = theme.icon;
+  const riskWidth =
+    result.verdict === 'LIKELY_SAFE'
+      ? Math.max(8, 100 - (result.confidence || 85))
+      : Math.min(100, Math.max(35, result.confidence || 80));
 
   const toggleSpeak = () => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
@@ -51,10 +60,11 @@ export default function ResultPanel({ result }) {
       return;
     }
 
-    const speechText = `${result.one_line_truth}. What you can say right now: ${result.say_this_now}`;
+    const stepsText = (result.next_steps || []).slice(0, 3).join('. ');
+    const speechText = `${result.one_line_truth}. What you can say right now: ${result.say_this_now}. Next steps: ${stepsText}`;
     const utterance = new SpeechSynthesisUtterance(speechText);
     utterance.lang = 'en-IN';
-    utterance.rate = 0.95;
+    utterance.rate = 0.94;
     utterance.onend = () => setSpeaking(false);
     utterance.onerror = () => setSpeaking(false);
     window.speechSynthesis.cancel();
@@ -65,10 +75,12 @@ export default function ResultPanel({ result }) {
   return (
     <div className="space-y-5" aria-live="polite">
       {/* Primary Verdict Card */}
-      <section className={`rounded-2xl border-2 p-5 sm:p-7 shadow-sm ${theme.wrapper}`}>
+      <section className={`rounded-2xl border-2 p-5 sm:p-7 shadow-sm transition-all ${theme.wrapper}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <VerdictIcon className={`h-9 w-9 shrink-0 ${theme.iconColor}`} />
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white shadow-sm">
+              <VerdictIcon className={`h-8 w-8 ${theme.iconColor}`} />
+            </div>
             <div>
               <span
                 className={`inline-block rounded-full px-3.5 py-1 text-xs font-extrabold tracking-wider uppercase ${theme.badge}`}
@@ -81,8 +93,8 @@ export default function ResultPanel({ result }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {'speechSynthesis' in window && (
+          <div className="flex flex-wrap items-center gap-2">
+            {typeof window !== 'undefined' && 'speechSynthesis' in window && (
               <button
                 type="button"
                 onClick={toggleSpeak}
@@ -101,10 +113,24 @@ export default function ResultPanel({ result }) {
                 )}
               </button>
             )}
-            <span className="rounded-xl bg-white/90 px-3 py-2 text-xs font-semibold text-slate-700 border border-slate-200">
+            <span className="rounded-xl bg-white/95 px-3 py-2 text-xs font-semibold text-slate-700 border border-slate-200">
               {result.confidence}% confidence •{' '}
-              {result.engine === 'groq' ? `Groq AI` : 'Local Guard'}
+              {result.engine === 'groq' ? 'Groq AI' : 'Local Guard'}
             </span>
+          </div>
+        </div>
+
+        {/* Visual Scam Threat Meter */}
+        <div className="mt-4">
+          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+            <span>Scam Manipulation Risk</span>
+            <span>{result.verdict === 'LIKELY_SAFE' ? 'Low' : `${riskWidth}%`}</span>
+          </div>
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/90 border border-slate-200">
+            <div
+              className={`h-full rounded-full transition-all duration-500 ${theme.bar}`}
+              style={{ width: `${riskWidth}%` }}
+            />
           </div>
         </div>
 
@@ -117,7 +143,7 @@ export default function ResultPanel({ result }) {
         )}
 
         {/* Say This Out Loud Script */}
-        <div className="mt-4 rounded-xl border border-slate-200 bg-white/95 p-4">
+        <div className="mt-4 rounded-xl border border-indigo-200 bg-white p-4 shadow-sm">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-700">
             <Quote className="h-4 w-4" />
             Say This Out Loud, Then Hang Up
@@ -138,9 +164,9 @@ export default function ResultPanel({ result }) {
           {(result.next_steps || []).map((step, idx) => (
             <li
               key={idx}
-              className="flex items-start gap-3.5 rounded-xl bg-slate-50 p-3.5 text-base text-slate-800"
+              className="flex items-start gap-3.5 rounded-xl bg-slate-50 p-3.5 text-base text-slate-800 border border-slate-100"
             >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-sm font-bold text-white">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-700 text-sm font-bold text-white">
                 {idx + 1}
               </span>
               <span className="pt-0.5 font-medium leading-snug">{step}</span>
@@ -182,7 +208,32 @@ export default function ResultPanel({ result }) {
         </section>
       )}
 
-      {/* Screenshot OCR & Visual Findings (when screenshot used) */}
+      {/* Counter-Questions to Expose Fake Officers (shown on scams/suspicious) */}
+      {result.verdict !== 'LIKELY_SAFE' && (
+        <section className="rounded-2xl border border-amber-200 bg-amber-50/50 p-5 sm:p-6 shadow-sm">
+          <div className="flex items-center gap-2.5">
+            <HelpCircle className="h-6 w-6 text-amber-700" />
+            <h3 className="text-lg font-bold text-slate-900">
+              3 Questions That Expose a Fake Officer Immediately
+            </h3>
+          </div>
+          <p className="mt-1 text-sm text-slate-700">
+            Real scammers get angry or hang up if you ask any of these calmly:
+          </p>
+          <ul className="mt-3 space-y-2.5">
+            {COUNTER_QUESTIONS.map((q, idx) => (
+              <li
+                key={idx}
+                className="rounded-xl border border-amber-200 bg-white px-4 py-3 text-sm sm:text-base font-semibold text-slate-900"
+              >
+                “{q}”
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Screenshot OCR & Visual Findings */}
       {(result.extractedText || (result.visualRedFlags && result.visualRedFlags.length > 0)) && (
         <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
           <h3 className="text-lg font-bold text-slate-900">What Was Found in Your Screenshot</h3>
@@ -221,7 +272,11 @@ export default function ResultPanel({ result }) {
       )}
 
       {/* Break Isolation Escape Kit */}
-      <EscapeKit scamPattern={result.scam_pattern} verdict={result.verdict} />
+      <EscapeKit
+        scamPattern={result.scam_pattern}
+        verdict={result.verdict}
+        onOpenSafetyCard={onOpenSafetyCard}
+      />
     </div>
   );
 }

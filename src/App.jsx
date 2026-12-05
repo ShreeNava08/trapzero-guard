@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AudioLines,
   Camera,
+  CreditCard,
   FileText,
+  History,
   Loader2,
   Mic,
   PhoneCall,
@@ -11,15 +13,22 @@ import {
   ShieldCheck,
   Sparkles,
   Square,
+  Type,
   Upload,
 } from 'lucide-react';
+import BrandLogo from './components/BrandLogo.jsx';
 import ResultPanel from './components/ResultPanel.jsx';
+import SafetyCardModal from './components/SafetyCardModal.jsx';
 import {
   OFFICIAL_REALITY_RULES,
   QUICK_TACTIC_CHIPS,
   TEST_SCENARIOS,
 } from './data/scenarios.js';
-import { blobToBase64, resizeImageFileToBase64 } from './utils/media.js';
+import {
+  blobToBase64,
+  generateSampleWarrantImage,
+  resizeImageFileToBase64,
+} from './utils/media.js';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('text'); // 'text' | 'audio' | 'screenshot'
@@ -29,7 +38,14 @@ export default function App() {
   const [loadingLabel, setLoadingLabel] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [result, setResult] = useState(null);
+  const [recentChecks, setRecentChecks] = useState([]);
   const [groqReady, setGroqReady] = useState(null);
+
+  // Accessibility & Safety Card state
+  const [elderMode, setElderMode] = useState(
+    () => localStorage.getItem('fraudShield_elderMode') === 'true'
+  );
+  const [safetyCardOpen, setSafetyCardOpen] = useState(false);
 
   // Audio recording state
   const [isRecording, setIsRecording] = useState(false);
@@ -55,10 +71,27 @@ export default function App() {
     };
   }, []);
 
+  const toggleElderMode = () => {
+    setElderMode((prev) => {
+      const next = !prev;
+      localStorage.setItem('fraudShield_elderMode', String(next));
+      return next;
+    });
+  };
+
   const scrollToResult = () => {
     setTimeout(() => {
       resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 80);
+  };
+
+  const recordResult = (data, sourceLabel) => {
+    setResult(data);
+    setRecentChecks((prev) => [
+      { id: Date.now(), label: sourceLabel || data.scam_pattern, data },
+      ...prev.slice(0, 2),
+    ]);
+    scrollToResult();
   };
 
   const toggleChip = (chipId) => {
@@ -71,7 +104,7 @@ export default function App() {
     selectedChipIds.includes(c.id)
   ).map((c) => c.phrase);
 
-  const runTextAnalysis = async (overrideText, overrideChips) => {
+  const runTextAnalysis = async (overrideText, overrideChips, sourceLabel) => {
     const finalText = overrideText !== undefined ? overrideText : textInput;
     const finalChips = overrideChips !== undefined ? overrideChips : selectedChipPhrases;
 
@@ -92,8 +125,7 @@ export default function App() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data?.error || 'Could not complete check.');
-      setResult(data);
-      scrollToResult();
+      recordResult(data, sourceLabel || data.scam_pattern);
     } catch (err) {
       setErrorMsg(err?.message || 'Something went wrong. Please try again.');
     } finally {
@@ -109,7 +141,7 @@ export default function App() {
     const chipPhrases = QUICK_TACTIC_CHIPS.filter((c) => scenario.chips.includes(c.id)).map(
       (c) => c.phrase
     );
-    runTextAnalysis(scenario.text, chipPhrases);
+    runTextAnalysis(scenario.text, chipPhrases, scenario.title);
   };
 
   const handleReset = () => {
@@ -149,7 +181,7 @@ export default function App() {
 
       setTextInput(transcript);
       setActiveTab('text');
-      await runTextAnalysis(transcript, selectedChipPhrases);
+      await runTextAnalysis(transcript, selectedChipPhrases, 'Voice Clip Check');
     } catch (err) {
       setErrorMsg(err?.message || 'Audio processing failed. You can still type or tap boxes.');
       setLoading(false);
@@ -160,7 +192,9 @@ export default function App() {
   const startRecording = async () => {
     setErrorMsg('');
     if (!navigator.mediaDevices?.getUserMedia) {
-      setErrorMsg('Microphone recording is not supported in this browser. Try uploading an audio file or typing.');
+      setErrorMsg(
+        'Microphone recording is not supported in this browser. Try uploading an audio file or typing.'
+      );
       return;
     }
 
@@ -227,30 +261,30 @@ export default function App() {
     e.target.value = '';
   };
 
-  const runScreenshotAnalysis = async () => {
-    if (!screenshotPayload) {
-      setErrorMsg('Please upload a screenshot first.');
+  const runScreenshotAnalysis = async (overridePayload, sourceLabel = 'Screenshot Scan') => {
+    const payload = overridePayload || screenshotPayload;
+    if (!payload) {
+      setErrorMsg('Please upload a screenshot or load the sample fake warrant first.');
       return;
     }
     setErrorMsg('');
     setLoading(true);
-    setLoadingLabel('Scanning screenshot for fake warrants & threats...');
+    setLoadingLabel('Scanning screenshot with Groq Vision...');
 
     try {
       const res = await fetch('/api/vision', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          imageBase64: screenshotPayload.base64,
-          mimeType: screenshotPayload.mimeType,
+          imageBase64: payload.base64,
+          mimeType: payload.mimeType,
           contextText: textInput,
           chips: selectedChipPhrases,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || 'Could not scan screenshot.');
-      setResult(data);
-      scrollToResult();
+      recordResult(data, sourceLabel);
     } catch (err) {
       setErrorMsg(err?.message || 'Screenshot scan failed. You can also paste the text directly.');
     } finally {
@@ -259,15 +293,20 @@ export default function App() {
     }
   };
 
+  const handleSampleWarrant = () => {
+    const sample = generateSampleWarrantImage();
+    setScreenshotPreview(sample.previewUrl);
+    setScreenshotPayload(sample);
+    runScreenshotAnalysis(sample, 'Sample Fake CBI Warrant');
+  };
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className={`min-h-screen bg-slate-50 text-slate-900 ${elderMode ? 'elder-mode' : ''}`}>
       {/* Calm Reassurance Top Bar */}
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2.5 px-4 py-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-700 text-white shadow-sm">
-              <ShieldCheck className="h-6 w-6" />
-            </div>
+            <BrandLogo className="h-10 w-10 shrink-0" />
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-lg font-extrabold tracking-tight text-slate-900">
@@ -283,32 +322,64 @@ export default function App() {
             </div>
           </div>
 
-          <a
-            href="tel:1930"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-rose-700 px-3.5 py-2 text-sm font-bold text-white shadow-sm hover:bg-rose-800"
-          >
-            <PhoneCall className="h-4 w-4" />
-            <span>Helpline 1930</span>
-          </a>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleElderMode}
+              title="Toggle larger text for easier reading"
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs sm:text-sm font-bold transition ${
+                elderMode
+                  ? 'border-indigo-600 bg-indigo-50 text-indigo-800'
+                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              <Type className="h-4 w-4" />
+              <span>{elderMode ? 'Large Text: ON' : 'A+ Large Text'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSafetyCardOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 hover:bg-slate-100"
+            >
+              <CreditCard className="h-4 w-4 text-indigo-600" />
+              <span className="hidden sm:inline">Family Card</span>
+              <span className="sm:hidden">Card</span>
+            </button>
+
+            <a
+              href="tel:1930"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-rose-700 px-3.5 py-2 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-rose-800"
+            >
+              <PhoneCall className="h-4 w-4" />
+              <span>1930</span>
+            </a>
+          </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-4xl px-4 py-6 sm:py-8 space-y-6">
         {/* Hero Reassurance Banner */}
-        <section className="rounded-2xl bg-slate-900 p-5 sm:p-7 text-white shadow-md">
+        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 p-5 sm:p-7 text-white shadow-lg">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 px-3 py-1 text-xs font-bold text-amber-300 border border-amber-400/30">
               <ShieldAlert className="h-4 w-4" />
               On a scary call right now? Take a deep breath.
             </span>
             {groqReady !== null && (
-              <span className="text-xs text-slate-300">
-                AI Engine: {groqReady ? 'Groq LPU Connected' : 'Local Guard Active'}
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-slate-200">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    groqReady ? 'bg-emerald-400' : 'bg-amber-400'
+                  }`}
+                />
+                {groqReady ? 'Groq LPU Connected' : 'Local Guard Active'}
               </span>
             )}
           </div>
           <h1 className="mt-3 text-2xl sm:text-3xl font-extrabold leading-tight">
-            You are <span className="text-amber-300">NOT</span> under arrest. Check any threat in 3 seconds.
+            You are <span className="text-amber-300">NOT</span> under arrest. Check any threat in 3
+            seconds.
           </h1>
           <p className="mt-2 text-sm sm:text-base text-slate-300 max-w-2xl">
             Real Indian Police, CBI, RBI, and Customs officers never interrogate you on WhatsApp or
@@ -323,7 +394,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveTab('text')}
-              className={`flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm sm:text-base font-bold border transition ${
+              className={`flex items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-sm sm:text-base font-bold border transition ${
                 activeTab === 'text'
                   ? 'border-indigo-600 bg-indigo-50 text-indigo-800 shadow-sm'
                   : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
@@ -336,7 +407,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveTab('audio')}
-              className={`flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm sm:text-base font-bold border transition ${
+              className={`flex items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-sm sm:text-base font-bold border transition ${
                 activeTab === 'audio'
                   ? 'border-indigo-600 bg-indigo-50 text-indigo-800 shadow-sm'
                   : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
@@ -349,7 +420,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveTab('screenshot')}
-              className={`flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm sm:text-base font-bold border transition ${
+              className={`flex items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-sm sm:text-base font-bold border transition ${
                 activeTab === 'screenshot'
                   ? 'border-indigo-600 bg-indigo-50 text-indigo-800 shadow-sm'
                   : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
@@ -360,7 +431,7 @@ export default function App() {
             </button>
           </div>
 
-          {/* Quick Panic Tactic Taps (Always visible for panicked users) */}
+          {/* Quick Panic Tactic Taps */}
           <div>
             <p className="text-sm font-bold text-slate-800">
               1. Tap anything the caller is doing (optional):
@@ -373,7 +444,7 @@ export default function App() {
                     key={chip.id}
                     type="button"
                     onClick={() => toggleChip(chip.id)}
-                    className={`rounded-xl px-3.5 py-2 text-sm font-semibold border transition text-left ${
+                    className={`rounded-xl px-3.5 py-2.5 text-sm font-semibold border transition text-left ${
                       selected
                         ? 'border-rose-600 bg-rose-50 text-rose-900 shadow-sm'
                         : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
@@ -441,7 +512,7 @@ export default function App() {
           {activeTab === 'audio' && (
             <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center space-y-4">
               <p className="text-base font-bold text-slate-900">
-                Hold your phone near the speaker and record what they are saying, or upload a call clip.
+                Put the caller on speaker and record what they are saying, or upload a call clip.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3">
                 {!isRecording ? (
@@ -492,25 +563,37 @@ export default function App() {
           {/* Tab 3: Screenshot Scan */}
           {activeTab === 'screenshot' && (
             <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 space-y-4">
-              <div className="text-center space-y-2">
+              <div className="text-center space-y-3">
                 <p className="text-base font-bold text-slate-900">
                   Upload a screenshot of a fake arrest warrant, CBI notice, or WhatsApp threat
                 </p>
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-base font-bold text-slate-800 shadow-sm hover:bg-slate-100">
-                  <Upload className="h-5 w-5" />
-                  Choose Screenshot Image
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleScreenshotSelect}
-                    className="hidden"
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-base font-bold text-slate-800 shadow-sm hover:bg-slate-100">
+                    <Upload className="h-5 w-5" />
+                    Choose Screenshot Image
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleScreenshotSelect}
+                      className="hidden"
+                      disabled={loading}
+                    />
+                  </label>
+
+                  <button
+                    type="button"
                     disabled={loading}
-                  />
-                </label>
+                    onClick={handleSampleWarrant}
+                    className="inline-flex items-center gap-2 rounded-xl border border-indigo-300 bg-indigo-50 px-5 py-3 text-base font-bold text-indigo-800 hover:bg-indigo-100 disabled:opacity-60"
+                  >
+                    <Sparkles className="h-5 w-5" />
+                    Try Sample Fake CBI Warrant
+                  </button>
+                </div>
               </div>
 
               {screenshotPreview && (
-                <div className="flex flex-col items-center gap-4">
+                <div className="flex flex-col items-center gap-4 pt-2">
                   <img
                     src={screenshotPreview}
                     alt="Uploaded scam screenshot preview"
@@ -519,7 +602,7 @@ export default function App() {
                   <button
                     type="button"
                     disabled={loading}
-                    onClick={runScreenshotAnalysis}
+                    onClick={() => runScreenshotAnalysis()}
                     className="inline-flex items-center gap-2 rounded-xl bg-indigo-700 px-6 py-3.5 text-base font-extrabold text-white shadow-sm hover:bg-indigo-800 disabled:opacity-60"
                   >
                     {loading ? (
@@ -577,18 +660,51 @@ export default function App() {
               ))}
             </div>
           </div>
+
+          {/* Recent Checks Switcher */}
+          {recentChecks.length > 1 && (
+            <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+              <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-500">
+                <History className="h-3.5 w-3.5" />
+                Recent:
+              </span>
+              {recentChecks.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setResult(item.data);
+                    scrollToResult();
+                  }}
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:border-indigo-300"
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* Result Output */}
         <div ref={resultRef}>
-          <ResultPanel result={result} />
+          <ResultPanel result={result} onOpenSafetyCard={() => setSafetyCardOpen(true)} />
         </div>
 
         {/* Always-Visible Official Reality Rules */}
         <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
-          <h2 className="text-lg font-extrabold text-slate-900">
-            4 Things Real Police, CBI &amp; Banks NEVER Do
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-extrabold text-slate-900">
+              4 Things Real Police, CBI &amp; Banks NEVER Do
+            </h2>
+            <button
+              type="button"
+              onClick={() => setSafetyCardOpen(true)}
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-indigo-700 hover:text-indigo-900"
+            >
+              <CreditCard className="h-4 w-4" />
+              Download Parent Safety Card
+            </button>
+          </div>
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
             {OFFICIAL_REALITY_RULES.map((rule, idx) => (
               <div key={idx} className="rounded-xl bg-slate-50 p-4 border border-slate-200">
@@ -598,7 +714,14 @@ export default function App() {
             ))}
           </div>
         </section>
+
+        <footer className="pb-6 text-center text-xs text-slate-500">
+          Fraud Shield • Built for PromptWars x Quad Bengaluru • Stage 02 Hook Protection • National
+          Cyber Crime Helpline: <strong>1930</strong>
+        </footer>
       </main>
+
+      <SafetyCardModal open={safetyCardOpen} onClose={() => setSafetyCardOpen(false)} />
     </div>
   );
 }

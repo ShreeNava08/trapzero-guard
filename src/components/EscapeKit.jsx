@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   Check,
   Copy,
+  CreditCard,
   ExternalLink,
   MessageCircle,
   PhoneCall,
@@ -9,7 +10,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 
-export default function EscapeKit({ scamPattern, verdict }) {
+export default function EscapeKit({ scamPattern, verdict, onOpenSafetyCard }) {
   const [contactName, setContactName] = useState(
     () => localStorage.getItem('fraudShield_contactName') || ''
   );
@@ -115,6 +116,17 @@ export default function EscapeKit({ scamPattern, verdict }) {
           {copied ? <Check className="h-5 w-5 text-emerald-600" /> : <Copy className="h-5 w-5" />}
           {copied ? 'Copied!' : 'Copy Alert Message'}
         </button>
+
+        {onOpenSafetyCard && (
+          <button
+            type="button"
+            onClick={onOpenSafetyCard}
+            className="inline-flex items-center gap-2 rounded-xl border border-indigo-300 bg-white px-4 py-3 text-base font-semibold text-indigo-800 transition hover:bg-indigo-50"
+          >
+            <CreditCard className="h-5 w-5" />
+            Save Family Card
+          </button>
+        )}
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-indigo-200/80 pt-4 text-sm">

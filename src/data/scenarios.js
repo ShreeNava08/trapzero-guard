@@ -76,3 +76,9 @@ export const OFFICIAL_REALITY_RULES = [
     detail: 'AnyDesk, TeamViewer, or QuickSupport lets callers steal your bank balance and OTPs silently.',
   },
 ];
+
+export const COUNTER_QUESTIONS = [
+  'Give me your full name, rank, and police station landline number—I will hang up and verify via 112.',
+  'Send a signed physical summons by registered post to my home address instead of WhatsApp.',
+  'Let me add my son/daughter onto a conference call right now so they can speak with you.',
+];
