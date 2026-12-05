@@ -265,7 +265,7 @@ export default function ResultPanel({ result, originalMessage, onOpenSafetyCard 
       <section className="cyber-card cyber-card-hover p-5 sm:p-6 space-y-4">
         <div className="flex items-center gap-2.5">
           <ShieldAlert className={`h-6 w-6 shrink-0 ${theme.iconColor}`} />
-          <h3 className="text-lg sm:text-xl font-extrabold" style={{ color: 'var(--text-primary)' }}>
+          <h3 className="text-lg sm:text-xl font-extrabold heading-cyan-violet">
             {theme.whyTitle}
           </h3>
         </div>
@@ -290,7 +290,7 @@ export default function ResultPanel({ result, originalMessage, onOpenSafetyCard 
       {/* 3. Pressure Tactics Found */}
       {Array.isArray(result.hooks_spotted) && result.hooks_spotted.length > 0 && (
         <section className="cyber-card cyber-card-hover p-5 sm:p-6">
-          <h3 className="text-lg sm:text-xl font-extrabold" style={{ color: 'var(--text-primary)' }}>
+          <h3 className="text-lg sm:text-xl font-extrabold heading-red-amber">
             Pressure tactics found ({result.stage_detected})
           </h3>
           <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
@@ -357,7 +357,7 @@ export default function ResultPanel({ result, originalMessage, onOpenSafetyCard 
         <section className="cyber-card border border-amber-400/50 p-5 sm:p-6">
           <div className="flex items-center gap-2.5">
             <AlertTriangle className="h-6 w-6 shrink-0 text-[#FBBF24]" />
-            <h3 className="text-lg sm:text-xl font-extrabold" style={{ color: 'var(--text-primary)' }}>
+            <h3 className="text-lg sm:text-xl font-extrabold heading-amber-cyan">
               What the Scammer Will Say Next
             </h3>
           </div>
@@ -393,7 +393,7 @@ export default function ResultPanel({ result, originalMessage, onOpenSafetyCard 
         <div>
           <div className="flex items-center gap-2.5">
             <ListChecks className="h-6 w-6 text-[#22D3EE]" />
-            <h3 className="text-lg sm:text-xl font-extrabold" style={{ color: 'var(--text-primary)' }}>
+            <h3 className="text-lg sm:text-xl font-extrabold heading-cyan-violet">
               What to do now
             </h3>
           </div>

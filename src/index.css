@@ -3,33 +3,56 @@
 @tailwind utilities;
 
 :root {
-  --bg-base: #0b1020;
-  --bg-elevated: #141b3a;
-  --bg-card: #101733;
-  --bg-card-soft: #172044;
-  --border-subtle: rgba(148, 163, 184, 0.22);
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
+  --bg-base: #09090b;
+  --bg-elevated: #121217;
+  --bg-card: #14141a;
+  --bg-card-soft: #1c1c24;
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --text-primary: #fafafa;
+  --text-secondary: #d4d4d8;
+  --text-muted: #a1a1aa;
   --accent-cyan: #22d3ee;
+  --accent-violet: #a78bfa;
   --accent-amber: #fbbf24;
   --danger-red: #ef4444;
   --safe-green: #22c55e;
+
+  /* Unique section bands (Dark: carbon + subtle tinted bands, NOT flat blue) */
+  --band-hero: radial-gradient(circle at 72% 28%, rgba(34, 211, 238, 0.1) 0%, transparent 45%),
+    radial-gradient(circle at 18% 20%, rgba(251, 191, 36, 0.06) 0%, transparent 40%),
+    #09090b;
+  --band-stats: #0e0e13;
+  --band-checker: linear-gradient(180deg, #101018 0%, #0d0d14 100%);
+  --band-templates: linear-gradient(180deg, #091214 0%, #0b1012 100%);
+  --band-how: linear-gradient(180deg, #12100c 0%, #0d0c0b 100%);
+  --band-rules: linear-gradient(180deg, #150b0e 0%, #0e090b 100%);
+  --band-footer: #060608;
 }
 
 [data-theme='light'] {
-  --bg-base: #f1f5f9;
+  --bg-base: #ffffff;
   --bg-elevated: #ffffff;
   --bg-card: #ffffff;
   --bg-card-soft: #f8fafc;
-  --border-subtle: rgba(15, 23, 42, 0.14);
+  --border-subtle: rgba(15, 23, 42, 0.12);
   --text-primary: #0f172a;
   --text-secondary: #334155;
   --text-muted: #475569;
   --accent-cyan: #0891b2;
+  --accent-violet: #7c3aed;
   --accent-amber: #d97706;
   --danger-red: #dc2626;
   --safe-green: #16a34a;
+
+  /* Unique section bands (Light: crisp white hero + tasteful pastel-neutral bands) */
+  --band-hero: radial-gradient(circle at 75% 25%, rgba(34, 211, 238, 0.08) 0%, transparent 45%),
+    #ffffff;
+  --band-stats: #f1f5f9;
+  --band-checker: #eef2ff;
+  --band-templates: #ecfdf5;
+  --band-how: #fffbeb;
+  --band-rules: #fff1f2;
+  --band-footer: #f8fafc;
 }
 
 @layer base {
@@ -54,18 +77,80 @@
   background-color: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
   transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+[data-theme='light'] .cyber-card {
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
 }
 
 .cyber-card-hover:hover {
   border-color: rgba(34, 211, 238, 0.45);
-  box-shadow: 0 0 28px rgba(34, 211, 238, 0.12);
+  box-shadow: 0 12px 32px rgba(34, 211, 238, 0.1);
+  transform: translateY(-1px);
 }
 
 .cyber-surface {
   background-color: var(--bg-card-soft);
   border: 1px solid var(--border-subtle);
   border-radius: 14px;
+}
+
+.heading-cyan-violet {
+  background: linear-gradient(110deg, #22d3ee 0%, #38bdf8 48%, #a78bfa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.heading-emerald-cyan {
+  background: linear-gradient(110deg, #34d399 0%, #22d3ee 60%, #a78bfa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.heading-amber-cyan {
+  background: linear-gradient(110deg, #fbbf24 0%, #f59e0b 45%, #22d3ee 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.heading-red-amber {
+  background: linear-gradient(110deg, #f87171 0%, #ef4444 50%, #fbbf24 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+[data-theme='light'] .heading-cyan-violet {
+  background: linear-gradient(110deg, #0e7490 0%, #0284c7 45%, #6d28d9 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+[data-theme='light'] .heading-emerald-cyan {
+  background: linear-gradient(110deg, #047857 0%, #0e7490 60%, #4338ca 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+[data-theme='light'] .heading-amber-cyan {
+  background: linear-gradient(110deg, #b45309 0%, #d97706 45%, #0e7490 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+[data-theme='light'] .heading-red-amber {
+  background: linear-gradient(110deg, #b91c1c 0%, #dc2626 50%, #b45309 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 @keyframes fadeSlideIn {
