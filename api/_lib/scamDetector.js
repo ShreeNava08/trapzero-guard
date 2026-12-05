@@ -1,4 +1,5 @@
 const GROQ_BASE_URL = 'https://api.groq.com/openai/v1';
+const AI_TIMEOUT_MS = 8000;
 
 const HOOK_RULES = [
   {
@@ -8,9 +9,10 @@ const HOOK_RULES = [
     explanation:
       'Scammers demand secrecy and force you to stay on video/phone so you cannot check with family or real police.',
     patterns: [
+      /do\s+not\s+(?:tell|inform|call)\s+(?:anyone|family|relatives|friends|police)/i,
       /don'?t\s+(?:tell|inform|call)\s+(?:anyone|family|relatives|friends|police)/i,
       /keep\s+(?:this|it)\s+(?:a\s+)?(?:secret|confidential)/i,
-      /stay\s+on\s+(?:the\s+)?(?:call|line|video|skype|whatsapp)/i,
+      /stay\s+on\s+(?:the\s+)?(?:video\s+call|call|line|video|skype|whatsapp)/i,
       /do\s+not\s+(?:hang\s+up|disconnect|leave|end\s+the\s+call)/i,
       /digital\s+arrest/i,
       /under\s+(?:virtual|digital|house|video)\s+arrest/i,
@@ -53,11 +55,11 @@ const HOOK_RULES = [
     explanation:
       'No real officer or bank ever asks you to transfer money for "RBI verification", pay bail on UPI, or install screen-sharing apps.',
     patterns: [
-      /\b(?:verification\s+account|rbi\s+verification|safe\s+account|escrow|security\s+deposit)\b/i,
-      /\b(?:transfer|send|deposit|pay)\s+(?:money|funds|amount|fine|bail|rs\.?|inr|₹)/i,
+      /\b(?:rbi\s+verification\s+account|verification\s+account|rbi\s+verification|safe\s+account|escrow|security\s+deposit)\b/i,
+      /\b(?:transfer|send|deposit|pay)\s+(?:any\s+)?(?:money|funds|amount|fine|bail|rs\.?|inr|₹)/i,
       /\b(?:upi|neft|rtgs|imps|qr\s+code)\b/i,
       /\b(?:anydesk|teamviewer|quicksupport|rustdesk|screen\s*shar(?:e|ing))\b/i,
-      /\b(?:share|tell|read)\s+(?:your\s+)?(?:otp|pin|cvv|password)\b/i,
+      /\b(?:otp|pin|cvv)\b/i,
     ],
   },
 ];
@@ -71,11 +73,84 @@ const SAFE_CONTROL_PATTERNS = [
 function extractMatchingSnippet(text, regex) {
   const match = text.match(regex);
   if (!match || match.index === undefined) return '';
-  const start = Math.max(0, match.index - 28);
-  const end = Math.min(text.length, match.index + match[0].length + 40);
+  const start = Math.max(0, match.index - 24);
+  const end = Math.min(text.length, match.index + match[0].length + 36);
   const prefix = start > 0 ? '...' : '';
   const suffix = end < text.length ? '...' : '';
   return `${prefix}${text.slice(start, end).trim()}${suffix}`;
+}
+
+function inferClaimedIdentity(text) {
+  if (/\bcbi\b/i.test(text)) return 'CBI / Cyber Crime Officer';
+  if (/\bncb\b|narcotics/i.test(text)) return 'Narcotics Control Bureau (NCB)';
+  if (/\bfedex|dhl|customs/i.test(text)) return 'Courier / Customs Officer';
+  if (/\b(?:mumbai|delhi|bangalore|bengaluru|hyderabad)?\s*police|crime\s+branch|cyber\s+crime/i.test(text)) {
+    return 'Police / Cyber Crime Department';
+  }
+  if (/\brbi|reserve\s+bank/i.test(text)) return 'Reserve Bank of India (RBI)';
+  if (/\btrai\b/i.test(text)) return 'TRAI / Telecom Authority';
+  if (/\bhdfc|sbi|icici|axis|bank\b/i.test(text)) return 'Bank Official / Alert';
+  return 'Unknown Authority Caller';
+}
+
+function buildLocalNextMoves(text, hooksSpotted, verdict) {
+  if (verdict === 'LIKELY_SAFE') return [];
+
+  const moves = [];
+  const hasVideo = /video|skype|whatsapp\s+video|stay\s+on/i.test(text);
+  const hasPayment = /transfer|money|upi|verification\s+account|deposit|bail|fine/i.test(text);
+  const hasSecrecy = /secret|confidential|do\s+not\s+tell|don'?t\s+tell|lock/i.test(text);
+  const hasScreenShare = /anydesk|teamviewer|quicksupport|otp|screen/i.test(text);
+
+  if (!hasVideo) {
+    moves.push({
+      prediction: 'Next they will tell you to switch to a private WhatsApp or Skype video call and stay on camera.',
+      counter: 'Real police never hold video-call interrogations or "digital arrests".',
+    });
+  } else {
+    moves.push({
+      prediction: 'Next they will show a fake police uniform, ID badge, or "Supreme Court" seal on video to scare you.',
+      counter: 'AI deepfakes and printed backdrops are easy to fake—hang up immediately.',
+    });
+  }
+
+  if (!hasSecrecy) {
+    moves.push({
+      prediction: 'Next they will warn you not to tell your family or local police because it is a "secret case".',
+      counter: 'Only scammers force secrecy—real officers allow you to speak to family and a lawyer.',
+    });
+  }
+
+  if (!hasPayment) {
+    moves.push({
+      prediction: 'Next they will demand money for an "RBI verification account" or "refundable security deposit".',
+      counter: 'No Indian court, police station, or RBI desk ever asks citizens to transfer money for verification.',
+    });
+  } else if (!hasScreenShare) {
+    moves.push({
+      prediction: 'Next they will ask you to share your OTP or install AnyDesk/TeamViewer to "check your account".',
+      counter: 'Screen-sharing apps let fraudsters empty your bank account without asking again.',
+    });
+  }
+
+  if (moves.length < 2) {
+    moves.push({
+      prediction: 'Next they will threaten an immediate arrest team at your doorstep within 15–30 minutes.',
+      counter: 'This countdown is fake panic—disconnect and call 1930 or a family member.',
+    });
+  }
+
+  return moves.slice(0, 3);
+}
+
+async function fetchWithTimeout(url, options, timeoutMs = AI_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export function analyzeWithLocalGuard(rawText = '') {
@@ -108,7 +183,10 @@ export function analyzeWithLocalGuard(rawText = '') {
     score = Math.max(5, score);
   }
 
-  const confidence = Math.min(98, Math.max(12, hooksSpotted.length > 0 ? Math.min(98, 45 + score * 0.55) : 85));
+  const confidence = Math.min(
+    98,
+    Math.max(12, hooksSpotted.length > 0 ? Math.min(98, 45 + score * 0.55) : 85)
+  );
 
   let verdict = 'LIKELY_SAFE';
   let scamPattern = 'No Coercive Authority Hook Detected';
@@ -150,13 +228,23 @@ export function analyzeWithLocalGuard(rawText = '') {
     ];
   }
 
+  const roundedConfidence = Math.round(confidence);
+  const riskScore =
+    verdict === 'LIKELY_SAFE' ? Math.max(5, 100 - roundedConfidence) : roundedConfidence;
+
   return {
     verdict,
-    confidence: Math.round(confidence),
+    confidence: roundedConfidence,
+    risk_score: riskScore,
     scam_pattern: scamPattern,
-    stage_detected: 'Stage 02: The Hook (Trust & Panic Manipulation)',
+    claimed_identity: inferClaimedIdentity(text),
+    stage_detected:
+      verdict === 'LIKELY_SAFE'
+        ? 'No Coercive Hook Detected'
+        : 'Stage 02: The Hook (Trust & Panic Manipulation)',
     one_line_truth: oneLineTruth,
     hooks_spotted: hooksSpotted,
+    next_moves: buildLocalNextMoves(text, hooksSpotted, verdict),
     say_this_now: sayThisNow,
     next_steps: nextSteps,
     reality_checks: [
@@ -197,7 +285,7 @@ export async function analyzeTextWithGroq({ text, scenariosSelected = [] }) {
     return {
       ...localBaseline,
       engine: 'local-guard',
-      notice: 'Running on built-in Fraud Guard rules (GROQ_API_KEY not configured).',
+      notice: 'Checked using built-in Fraud Guard rules (AI key not configured).',
     };
   }
 
@@ -207,18 +295,20 @@ export async function analyzeTextWithGroq({ text, scenariosSelected = [] }) {
     'openai/gpt-oss-20b',
     'qwen/qwen3.8-27b',
   ].filter(Boolean);
+
   const systemPrompt = `You are Fraud Shield, an emergency AI protector helping scared, non-tech-savvy people in India (elderly parents, students, first-time smartphone users) spot Stage 02 ("The Hook") of scams BEFORE they lose money or data.
 
 Focus especially on: Digital Arrest, Fake Police/CBI/NCB/ED/TRAI/RBI/Customs/FedEx calls, cloned-voice emergencies, and high-pressure secrecy/urgency tactics.
 
 CRITICAL RULES:
-1. Write in calm, crystal-clear, jargon-free English that a panicked 65-year-old can understand in 5 seconds.
+1. Write in calm, crystal-clear, simple English that a panicked 65-year-old can understand in 5 seconds.
 2. Never scream "SCAM" blindly at legitimate alerts (like a real bank SMS saying "if not you, call the number on the back of your card" with zero secrecy/payment/arrest threats). Evaluate fairly.
 3. Return ONLY valid JSON matching this exact schema:
 {
   "verdict": "HIGH_RISK_SCAM" | "SUSPICIOUS" | "LIKELY_SAFE",
   "confidence": number (0 to 100),
   "scam_pattern": string (short plain title),
+  "claimed_identity": string (who the caller claims to be, e.g., "CBI Officer", "FedEx / Customs", or "Bank Alert"),
   "stage_detected": string (e.g., "Stage 02: The Hook (Panic & Isolation)" or "No Coercive Hook Detected"),
   "one_line_truth": string (1-2 calm, reassuring sentences giving the immediate reality check),
   "hooks_spotted": [
@@ -227,6 +317,12 @@ CRITICAL RULES:
       "severity": "critical" | "high" | "medium",
       "quoted_phrase": string (exact short phrase from input),
       "why_it_is_a_trap": string (1 plain sentence)
+    }
+  ],
+  "next_moves": [
+    {
+      "prediction": string (1 short sentence predicting the scammer's next pressure move; MUST include 2 to 3 distinct items when verdict is HIGH_RISK_SCAM or SUSPICIOUS, or empty array [] if LIKELY_SAFE),
+      "counter": string (1 plain-English reassurance explaining why it is fake or what to do)
     }
   ],
   "say_this_now": string (exact 1-sentence calm script the user can read out loud before hanging up),
@@ -243,31 +339,41 @@ CRITICAL RULES:
     .filter(Boolean)
     .join('\n\n');
 
-  let lastStatus = null;
+  const deadline = Date.now() + AI_TIMEOUT_MS;
+  let fallbackReason = 'AI service unavailable';
+
   for (const model of candidateModels) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 500) {
+      fallbackReason = 'AI check timed out (over 8 seconds)';
+      break;
+    }
+
     try {
-      const response = await fetch(`${GROQ_BASE_URL}/chat/completions`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
+      const response = await fetchWithTimeout(
+        `${GROQ_BASE_URL}/chat/completions`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model,
+            temperature: 0.1,
+            max_tokens: 1000,
+            response_format: { type: 'json_object' },
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: userContent },
+            ],
+          }),
         },
-        body: JSON.stringify({
-          model,
-          temperature: 0.1,
-          max_tokens: 900,
-          response_format: { type: 'json_object' },
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: userContent },
-          ],
-        }),
-      });
+        remaining
+      );
 
       if (!response.ok) {
-        lastStatus = response.status;
-        const errBody = await response.text();
-        console.error(`Groq analyze HTTP error (${model}):`, response.status, errBody);
+        fallbackReason = `AI service unavailable (${response.status})`;
         continue;
       }
 
@@ -275,7 +381,7 @@ CRITICAL RULES:
       const rawContent = data?.choices?.[0]?.message?.content;
       const parsed = parseJsonSafely(rawContent);
       if (!parsed) {
-        console.error(`Groq analyze parse error (${model}):`, rawContent);
+        fallbackReason = 'AI returned an unreadable response';
         continue;
       }
 
@@ -293,16 +399,44 @@ CRITICAL RULES:
         finalVerdict = 'HIGH_RISK_SCAM';
       }
 
+      const finalConfidence =
+        typeof parsed.confidence === 'number'
+          ? Math.max(0, Math.min(100, Math.round(parsed.confidence)))
+          : localBaseline.confidence;
+
+      const parsedNextMoves = Array.isArray(parsed.next_moves)
+        ? parsed.next_moves
+            .filter((m) => m && typeof m.prediction === 'string' && typeof m.counter === 'string')
+            .slice(0, 3)
+        : [];
+
+      let finalNextMoves = [];
+      if (finalVerdict !== 'LIKELY_SAFE') {
+        finalNextMoves = [...parsedNextMoves];
+        for (const fallbackMove of localBaseline.next_moves) {
+          if (finalNextMoves.length >= 3) break;
+          if (!finalNextMoves.some((m) => m.prediction === fallbackMove.prediction)) {
+            finalNextMoves.push(fallbackMove);
+          }
+        }
+        finalNextMoves = finalNextMoves.slice(0, 3);
+      }
+
+      const finalRiskScore =
+        finalVerdict === 'LIKELY_SAFE'
+          ? Math.max(5, 100 - finalConfidence)
+          : finalConfidence;
+
       return {
         verdict: finalVerdict,
-        confidence:
-          typeof parsed.confidence === 'number'
-            ? Math.max(0, Math.min(100, Math.round(parsed.confidence)))
-            : localBaseline.confidence,
+        confidence: finalConfidence,
+        risk_score: finalRiskScore,
         scam_pattern: parsed.scam_pattern || localBaseline.scam_pattern,
+        claimed_identity: parsed.claimed_identity || localBaseline.claimed_identity,
         stage_detected: parsed.stage_detected || localBaseline.stage_detected,
         one_line_truth: parsed.one_line_truth || localBaseline.one_line_truth,
         hooks_spotted: mergedHooks,
+        next_moves: finalNextMoves,
         say_this_now: parsed.say_this_now || localBaseline.say_this_now,
         next_steps:
           Array.isArray(parsed.next_steps) && parsed.next_steps.length > 0
@@ -316,23 +450,30 @@ CRITICAL RULES:
         model,
       };
     } catch (err) {
-      console.error(`Groq analyze exception (${model}):`, err);
+      fallbackReason =
+        err?.name === 'AbortError'
+          ? 'AI check timed out (over 8 seconds)'
+          : 'Network hiccup reaching AI';
     }
   }
 
   return {
     ...localBaseline,
     engine: 'local-guard',
-    notice: lastStatus
-      ? `Groq API unavailable (${lastStatus}); switched to instant local Fraud Guard so you are still protected.`
-      : 'Network hiccup reaching Groq; switched to instant local Fraud Guard.',
+    notice: `${fallbackReason}; switched to instant local Fraud Guard so you are still protected.`,
   };
 }
 
-export async function transcribeAudioWithGroq({ audioBase64, mimeType = 'audio/webm', fileName = 'call.webm' }) {
+export async function transcribeAudioWithGroq({
+  audioBase64,
+  mimeType = 'audio/webm',
+  fileName = 'call.webm',
+}) {
   const apiKey = process.env.GROQ_API_KEY?.trim();
   if (!apiKey || apiKey === 'your_groq_api_key_here') {
-    const err = new Error('GROQ_API_KEY is missing. Add it in Vercel or .env.local to transcribe audio.');
+    const err = new Error(
+      'Voice transcription requires GROQ_API_KEY. Please type what they said or tap the quick boxes.'
+    );
     err.statusCode = 400;
     throw err;
   }
@@ -344,17 +485,20 @@ export async function transcribeAudioWithGroq({ audioBase64, mimeType = 'audio/w
   formData.append('model', process.env.GROQ_WHISPER_MODEL?.trim() || 'whisper-large-v3-turbo');
   formData.append('response_format', 'json');
 
-  const response = await fetch(`${GROQ_BASE_URL}/audio/transcriptions`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
+  const response = await fetchWithTimeout(
+    `${GROQ_BASE_URL}/audio/transcriptions`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: formData,
     },
-    body: formData,
-  });
+    12000
+  );
 
   if (!response.ok) {
-    const errText = await response.text();
-    const err = new Error(`Groq Whisper transcription failed (${response.status}): ${errText}`);
+    const err = new Error(`Could not transcribe audio right now (error ${response.status}).`);
     err.statusCode = response.status;
     throw err;
   }
@@ -366,10 +510,16 @@ export async function transcribeAudioWithGroq({ audioBase64, mimeType = 'audio/w
   };
 }
 
-export async function extractScreenshotWithGroq({ imageBase64, mimeType = 'image/jpeg', contextText = '' }) {
+export async function extractScreenshotWithGroq({
+  imageBase64,
+  mimeType = 'image/jpeg',
+  contextText = '',
+}) {
   const apiKey = process.env.GROQ_API_KEY?.trim();
   if (!apiKey || apiKey === 'your_groq_api_key_here') {
-    const err = new Error('GROQ_API_KEY is missing. Add it in Vercel or .env.local to scan screenshots.');
+    const err = new Error(
+      'Screenshot scanning requires GROQ_API_KEY. Please type what the image says or tap the quick boxes.'
+    );
     err.statusCode = 400;
     throw err;
   }
@@ -391,36 +541,43 @@ Return ONLY valid JSON:
   "visual_red_flags": [string]
 }`;
 
-  let lastErrorText = '';
+  const deadline = Date.now() + 12000;
   for (const model of candidateModels) {
-    try {
-      const response = await fetch(`${GROQ_BASE_URL}/chat/completions`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model,
-          temperature: 0.1,
-          max_tokens: 700,
-          response_format: { type: 'json_object' },
-          messages: [
-            {
-              role: 'user',
-              content: [
-                { type: 'text', text: contextText ? `${prompt}\nUser note: ${contextText}` : prompt },
-                { type: 'image_url', image_url: { url: dataUrl } },
-              ],
-            },
-          ],
-        }),
-      });
+    const remaining = deadline - Date.now();
+    if (remaining <= 500) break;
 
-      if (!response.ok) {
-        lastErrorText = await response.text();
-        continue;
-      }
+    try {
+      const response = await fetchWithTimeout(
+        `${GROQ_BASE_URL}/chat/completions`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model,
+            temperature: 0.1,
+            max_tokens: 700,
+            response_format: { type: 'json_object' },
+            messages: [
+              {
+                role: 'user',
+                content: [
+                  {
+                    type: 'text',
+                    text: contextText ? `${prompt}\nUser note: ${contextText}` : prompt,
+                  },
+                  { type: 'image_url', image_url: { url: dataUrl } },
+                ],
+              },
+            ],
+          }),
+        },
+        remaining
+      );
+
+      if (!response.ok) continue;
 
       const data = await response.json();
       const raw = data?.choices?.[0]?.message?.content;
@@ -431,12 +588,14 @@ Return ONLY valid JSON:
         visualRedFlags: Array.isArray(parsed.visual_red_flags) ? parsed.visual_red_flags : [],
         model,
       };
-    } catch (err) {
-      lastErrorText = err?.message || 'Vision call failed';
+    } catch {
+      // Try next candidate or fall through
     }
   }
 
-  const err = new Error(`Could not read screenshot via Groq Vision (${lastErrorText || 'model error'}).`);
+  const err = new Error(
+    'Could not read the screenshot right now. Please type or tap what the message says instead.'
+  );
   err.statusCode = 502;
   throw err;
 }

@@ -82,3 +82,163 @@ export const COUNTER_QUESTIONS = [
   'Send a signed physical summons by registered post to my home address instead of WhatsApp.',
   'Let me add my son/daughter onto a conference call right now so they can speak with you.',
 ];
+
+export const PRACTICE_TURNS = [
+  {
+    id: 1,
+    scammerMessage:
+      '“Hello, this is Inspector Vikram from Mumbai Cyber Crime & CBI. Your Aadhaar card was used in an illegal drug parcel seized at Customs. An arrest warrant has been issued.”',
+    choices: [
+      {
+        label: 'Hang up immediately and check with family',
+        outcome: 'safe',
+        headline: 'Safe!',
+        explanation:
+          'Great instinct! Real police or CBI officers never threaten arrests over an unexpected phone call. Hanging up right away stops the scam before panic sets in.',
+        canContinue: true,
+      },
+      {
+        label: 'Ask for his badge number & station landline',
+        outcome: 'caution',
+        headline: 'Good pause — see what scammers say next:',
+        explanation:
+          'Asking for verifiable details rattles scammers, though they will try to scare you harder to keep you on the line. Watch their next move:',
+        canContinue: true,
+      },
+      {
+        label: 'Say “Sorry sir, please tell me what to do!”',
+        outcome: 'danger',
+        headline: 'This is how victims lose money',
+        explanation:
+          'Once a scammer hears fear in your voice, they know the hook worked. Next, they will trap you on a video call and isolate you from your family.',
+        canContinue: false,
+      },
+    ],
+  },
+  {
+    id: 2,
+    scammerMessage:
+      '“Listen carefully! You are now under Digital Arrest. Switch to WhatsApp video call right now, lock your room door, and stay on camera until verification is complete.”',
+    choices: [
+      {
+        label: 'Refuse and disconnect the call',
+        outcome: 'safe',
+        headline: 'Safe!',
+        explanation:
+          'Smart move! There is NO such thing as "Digital Arrest" in Indian law. Police cannot detain you over WhatsApp or Skype.',
+        canContinue: true,
+      },
+      {
+        label: 'Say “Send me an official notice by post”',
+        outcome: 'caution',
+        headline: 'Smart pushback — watch how they escalate:',
+        explanation:
+          'Real courts send physical summons—not WhatsApp video orders. A real scammer will now pressure you into secrecy:',
+        canContinue: true,
+      },
+      {
+        label: 'Join the WhatsApp video call and lock the door',
+        outcome: 'danger',
+        headline: 'This is how victims lose money',
+        explanation:
+          'Locking the door cuts you off from people who could warn you. Scammers even use fake police station backdrops or AI-cloned voices to keep you terrified.',
+        canContinue: false,
+      },
+    ],
+  },
+  {
+    id: 3,
+    scammerMessage:
+      '“Do NOT tell your son, wife, or anyone at home—this is a national security case. If you tell anyone or hang up, a local police team will arrest you in 15 minutes!”',
+    choices: [
+      {
+        label: 'End call and message a family member right now',
+        outcome: 'safe',
+        headline: 'Safe!',
+        explanation:
+          'Breaking secrecy destroys the scammer’s biggest weapon. The moment you talk to a trusted family member, the fake panic disappears.',
+        canContinue: true,
+      },
+      {
+        label: 'Say “I am putting my son on conference call”',
+        outcome: 'safe',
+        headline: 'Safe!',
+        explanation:
+          'Real police allow you to speak with family or a lawyer. Scammers panic and usually hang up as soon as a third person joins.',
+        canContinue: true,
+      },
+      {
+        label: 'Promise not to tell anyone and stay quiet',
+        outcome: 'danger',
+        headline: 'This is how victims lose money',
+        explanation:
+          'Keeping it secret leaves you alone under intense fear. Once isolated, victims rarely question the next demand: money.',
+        canContinue: false,
+      },
+    ],
+  },
+  {
+    id: 4,
+    scammerMessage:
+      '“To prove your innocence, transfer Rs. 50,000 to our RBI Verification Account via UPI right now. It will be refunded in 2 hours after checking.”',
+    choices: [
+      {
+        label: 'Refuse, hang up, and call 1930',
+        outcome: 'safe',
+        headline: 'Safe!',
+        explanation:
+          '100% right! Neither RBI, CBI, nor Police ever have a "verification account" or ask citizens to send money to clear their name.',
+        canContinue: true,
+      },
+      {
+        label: 'Say “I will visit my bank branch in person”',
+        outcome: 'safe',
+        headline: 'Safe!',
+        explanation:
+          'Bank staff recognize Digital Arrest scams immediately and will stop you from losing your savings. Hang up now and do not transfer anything.',
+        canContinue: true,
+      },
+      {
+        label: 'Send Rs. 50,000 thinking it will be refunded',
+        outcome: 'danger',
+        headline: 'This is how victims lose money',
+        explanation:
+          'There is no refund. Once you transfer money via UPI or NEFT, scammers immediately drain it across mule accounts and demand even more.',
+        canContinue: false,
+      },
+    ],
+  },
+  {
+    id: 5,
+    scammerMessage:
+      '“Before we close the file, install AnyDesk from the Play Store and read out the 9-digit code so our officer can verify your mobile banking app.”',
+    choices: [
+      {
+        label: 'Hang up immediately—never install AnyDesk',
+        outcome: 'safe',
+        headline: 'Safe! Training Complete',
+        explanation:
+          'Well done! Never install AnyDesk, TeamViewer, or share OTPs with any caller. You spotted every stage of a Digital Arrest scam.',
+        canContinue: false,
+        isFinal: true,
+      },
+      {
+        label: 'Block the number and report at cybercrime.gov.in',
+        outcome: 'safe',
+        headline: 'Safe! Training Complete',
+        explanation:
+          'Excellent! Blocking the caller and reporting at 1930 or cybercrime.gov.in protects you and helps stop them from targeting other families.',
+        canContinue: false,
+        isFinal: true,
+      },
+      {
+        label: 'Install AnyDesk and share the code or OTP',
+        outcome: 'danger',
+        headline: 'This is how victims lose money',
+        explanation:
+          'Screen-sharing apps let scammers see your screen, read OTPs, and transfer all your savings silently. Never install them for an unknown caller.',
+        canContinue: false,
+      },
+    ],
+  },
+];

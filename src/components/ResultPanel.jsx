@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
+  ClipboardCheck,
+  ExternalLink,
+  FileWarning,
   HelpCircle,
   ListChecks,
   OctagonAlert,
@@ -40,17 +44,20 @@ const VERDICT_THEMES = {
   },
 };
 
-export default function ResultPanel({ result, onOpenSafetyCard }) {
+export default function ResultPanel({ result, originalMessage, onOpenSafetyCard }) {
   const [speaking, setSpeaking] = useState(false);
+  const [reportCopied, setReportCopied] = useState(false);
 
   if (!result) return null;
 
   const theme = VERDICT_THEMES[result.verdict] || VERDICT_THEMES.SUSPICIOUS;
   const VerdictIcon = theme.icon;
-  const riskWidth =
-    result.verdict === 'LIKELY_SAFE'
-      ? Math.max(8, 100 - (result.confidence || 85))
-      : Math.min(100, Math.max(35, result.confidence || 80));
+  const riskScore =
+    typeof result.risk_score === 'number'
+      ? result.risk_score
+      : result.verdict === 'LIKELY_SAFE'
+        ? Math.max(8, 100 - (result.confidence || 85))
+        : Math.min(100, Math.max(35, result.confidence || 80));
 
   const toggleSpeak = () => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
@@ -70,6 +77,41 @@ export default function ResultPanel({ result, onOpenSafetyCard }) {
     window.speechSynthesis.cancel();
     setSpeaking(true);
     window.speechSynthesis.speak(utterance);
+  };
+
+  const handleCopyReport = async () => {
+    const now = new Date().toLocaleString('en-IN', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+    const phrases =
+      Array.isArray(result.hooks_spotted) && result.hooks_spotted.length > 0
+        ? result.hooks_spotted
+            .map(
+              (h) =>
+                `- ${h.tactic}${h.quoted_phrase ? `: "${h.quoted_phrase}"` : ''}`
+            )
+            .join('\n')
+        : '- None flagged';
+
+    const reportText = [
+      'FRAUD SHIELD — CYBERCRIME REPORT SUMMARY (1930 / cybercrime.gov.in)',
+      `Date & Time: ${now}`,
+      `Scam Type: ${result.scam_pattern || 'Suspected Authority Scam'}`,
+      `Risk Score: ${riskScore}% (${result.verdict})`,
+      `Caller Claimed Identity: ${result.claimed_identity || 'Unknown Authority Caller'}`,
+      'Key Manipulative Phrases:',
+      phrases,
+      `Original Message / Details:\n${originalMessage || result.extractedText || 'Reported via quick tactic checkboxes'}`,
+    ].join('\n\n');
+
+    try {
+      await navigator.clipboard.writeText(reportText);
+      setReportCopied(true);
+      setTimeout(() => setReportCopied(false), 2500);
+    } catch {
+      setReportCopied(false);
+    }
   };
 
   return (
@@ -98,7 +140,7 @@ export default function ResultPanel({ result, onOpenSafetyCard }) {
               <button
                 type="button"
                 onClick={toggleSpeak}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-bold text-slate-800 shadow-sm hover:bg-slate-100"
+                className="min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-bold text-slate-800 shadow-sm hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
               >
                 {speaking ? (
                   <>
@@ -122,14 +164,14 @@ export default function ResultPanel({ result, onOpenSafetyCard }) {
 
         {/* Visual Scam Threat Meter */}
         <div className="mt-4">
-          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
             <span>Scam Manipulation Risk</span>
-            <span>{result.verdict === 'LIKELY_SAFE' ? 'Low' : `${riskWidth}%`}</span>
+            <span>{result.verdict === 'LIKELY_SAFE' ? `Low (${riskScore}%)` : `${riskScore}%`}</span>
           </div>
-          <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/90 border border-slate-200">
+          <div className="h-3 w-full overflow-hidden rounded-full bg-white/90 border border-slate-200">
             <div
               className={`h-full rounded-full transition-all duration-500 ${theme.bar}`}
-              style={{ width: `${riskWidth}%` }}
+              style={{ width: `${riskScore}%` }}
             />
           </div>
         </div>
@@ -139,7 +181,7 @@ export default function ResultPanel({ result, onOpenSafetyCard }) {
         </p>
 
         {result.notice && (
-          <p className="mt-3 text-xs font-medium text-slate-600">{result.notice}</p>
+          <p className="mt-3 text-xs font-medium text-slate-700">{result.notice}</p>
         )}
 
         {/* Say This Out Loud Script */}
@@ -153,6 +195,39 @@ export default function ResultPanel({ result, onOpenSafetyCard }) {
           </p>
         </div>
       </section>
+
+      {/* What the Scammer Will Say Next (directly below the Risk Meter card) */}
+      {Array.isArray(result.next_moves) && result.next_moves.length > 0 && (
+        <section className="rounded-2xl border-2 border-amber-300 bg-amber-50/70 p-5 sm:p-6 shadow-sm">
+          <div className="flex items-center gap-2.5">
+            <AlertTriangle className="h-6 w-6 shrink-0 text-amber-700" />
+            <h3 className="text-lg sm:text-xl font-extrabold text-slate-900">
+              What the Scammer Will Say Next
+            </h3>
+          </div>
+          <p className="mt-1 text-sm text-slate-700">
+            Expect these pressure tactics if you stay on the call—do not fall for them:
+          </p>
+          <div className="mt-4 space-y-3">
+            {result.next_moves.map((move, idx) => (
+              <div
+                key={idx}
+                className="flex items-start gap-3 rounded-xl border border-amber-200 bg-white p-4 shadow-sm"
+              >
+                <AlertTriangle className="mt-1 h-5 w-5 shrink-0 text-amber-600" />
+                <div className="space-y-1">
+                  <p className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
+                    {move.prediction}
+                  </p>
+                  <p className="text-sm sm:text-base font-medium text-emerald-800">
+                    {move.counter}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Immediate 3 Actions */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
@@ -173,6 +248,54 @@ export default function ResultPanel({ result, onOpenSafetyCard }) {
             </li>
           ))}
         </ol>
+      </section>
+
+      {/* Report for 1930 / cybercrime.gov.in */}
+      <section className="rounded-2xl border border-rose-200 bg-white p-5 sm:p-6 shadow-sm">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+            <FileWarning className="h-5 w-5" />
+          </div>
+          <div>
+            <h3 className="text-lg font-bold text-slate-900">
+              Report This Call to 1930 / cybercrime.gov.in
+            </h3>
+            <p className="mt-1 text-sm text-slate-600">
+              Copy a ready-made summary (date/time, scam type, risk score, claimed identity, key
+              phrases, and original message) to paste when filing your report.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={handleCopyReport}
+            className="min-h-[46px] inline-flex items-center gap-2 rounded-xl bg-rose-700 px-5 py-3 text-sm sm:text-base font-extrabold text-white shadow-sm transition hover:bg-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
+          >
+            {reportCopied ? (
+              <>
+                <Check className="h-5 w-5" />
+                Copied!
+              </>
+            ) : (
+              <>
+                <ClipboardCheck className="h-5 w-5" />
+                Copy report for 1930 / cybercrime.gov.in
+              </>
+            )}
+          </button>
+
+          <a
+            href="https://cybercrime.gov.in/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="min-h-[46px] inline-flex items-center gap-2 rounded-xl border-2 border-rose-300 bg-rose-50 px-5 py-3 text-sm sm:text-base font-bold text-rose-900 transition hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
+          >
+            Open cybercrime.gov.in
+            <ExternalLink className="h-4 w-4" />
+          </a>
+        </div>
       </section>
 
       {/* Psychological Hooks Spotted */}
@@ -208,7 +331,7 @@ export default function ResultPanel({ result, onOpenSafetyCard }) {
         </section>
       )}
 
-      {/* Counter-Questions to Expose Fake Officers (shown on scams/suspicious) */}
+      {/* Counter-Questions to Expose Fake Officers */}
       {result.verdict !== 'LIKELY_SAFE' && (
         <section className="rounded-2xl border border-amber-200 bg-amber-50/50 p-5 sm:p-6 shadow-sm">
           <div className="flex items-center gap-2.5">

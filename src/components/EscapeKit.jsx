@@ -102,7 +102,7 @@ export default function EscapeKit({ scamPattern, verdict, onOpenSafetyCard }) {
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-base font-bold text-white shadow-sm transition hover:bg-emerald-700"
+          className="min-h-[46px] inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-base font-bold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
         >
           <MessageCircle className="h-5 w-5" />
           Send on WhatsApp
@@ -111,7 +111,7 @@ export default function EscapeKit({ scamPattern, verdict, onOpenSafetyCard }) {
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-800 transition hover:bg-slate-100"
+          className="min-h-[46px] inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-800 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
         >
           {copied ? <Check className="h-5 w-5 text-emerald-600" /> : <Copy className="h-5 w-5" />}
           {copied ? 'Copied!' : 'Copy Alert Message'}
@@ -121,7 +121,7 @@ export default function EscapeKit({ scamPattern, verdict, onOpenSafetyCard }) {
           <button
             type="button"
             onClick={onOpenSafetyCard}
-            className="inline-flex items-center gap-2 rounded-xl border border-indigo-300 bg-white px-4 py-3 text-base font-semibold text-indigo-800 transition hover:bg-indigo-50"
+            className="min-h-[46px] inline-flex items-center gap-2 rounded-xl border border-indigo-300 bg-white px-4 py-3 text-base font-semibold text-indigo-800 transition hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
           >
             <CreditCard className="h-5 w-5" />
             Save Family Card
