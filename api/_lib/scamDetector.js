@@ -45,7 +45,8 @@ const HOOK_RULES = [
       /\b(?:illegal\s+parcel|drugs|mdma|passports?|fake\s+sim)\b/i,
       /\baadhaar\s+(?:linked|misused|blocked|suspended)\b/i,
       /\b(?:sim|number|bank\s+account)\s+(?:will\s+be\s+)?(?:blocked|disconnected|frozen|seized)\b/i,
-      /\bwithin\s+(?:\d+\s+)?(?:minutes?|hours?)\b|\bimmediately\b|\bright\s+now\b/i,
+      /\bwithin\s+(?:\d+\s+)?(?:minutes?|hours?)\b/i,
+      /\b(?:transfer|pay|send|deposit|arrest|seize|block)\b[^.!?\n]{0,40}\bimmediately\b|\bimmediately\b[^.!?\n]{0,40}\b(?:transfer|pay|send|deposit|arrest|clear)\b/i,
     ],
   },
   {
@@ -155,14 +156,20 @@ async function fetchWithTimeout(url, options, timeoutMs = AI_TIMEOUT_MS) {
 
 export function analyzeWithLocalGuard(rawText = '') {
   const text = String(rawText || '').trim();
+  // Strip legitimate protective bank disclaimers (e.g., "never asks for OTP or PIN")
+  // before keyword scanning so real bank alerts don't trigger false positives.
+  const sanitizedText = text.replace(
+    /\b(?:never|do\s+not|don'?t)\s+(?:asks?\s+for|share|disclose|reveal)\s+[^.!?\n]*(?:otp|pin|cvv|password)[^.!?\n]*/gi,
+    ''
+  );
   const hooksSpotted = [];
   let score = 0;
 
   for (const rule of HOOK_RULES) {
     let matchedPhrase = '';
     for (const pattern of rule.patterns) {
-      if (pattern.test(text)) {
-        matchedPhrase = extractMatchingSnippet(text, pattern);
+      if (pattern.test(sanitizedText)) {
+        matchedPhrase = extractMatchingSnippet(sanitizedText, pattern);
         break;
       }
     }
