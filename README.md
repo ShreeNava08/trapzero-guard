@@ -8,19 +8,21 @@ Modern scams in India rarely look like spam. Fraudsters impersonate **Police, CB
 
 **Fraud Shield** is built for **non-tech-savvy, scared, and rushed people** (elderly parents, first-time smartphone users, students):
 - **Zero-jargon Panic UI:** Big readable buttons, custom shield logo, **A+ Large Text (Elder Mode)** toggle, calm reassurance (*"You are NOT under arrest"*), and 1-tap **"What is the caller doing?"** chips for users too stressed to type.
-- **3 Input Modes:**
+- **4 Interactive Modes:**
   1. **What They Said:** Paste/type caller threats or tap quick pressure-tactic chips (plus 3 one-click test scenarios including a Safe Control test).
   2. **Voice / Call Clip (Groq Whisper):** Record live speaker audio or upload a call clip (`whisper-large-v3-turbo`).
   3. **Fake Warrant / Chat Screenshot (Groq Vision `qwen/qwen3.8-27b`):** Upload a screenshot or click **"Try Sample Fake CBI Warrant"** to test Vision OCR + red-flag scanning in 1 click.
+  4. **Practice Mode (Training Simulation):** Offline-safe 5-turn interactive simulation of a Digital Arrest call with instant green/red coaching feedback.
 - **Sub-Second Hook Analysis (`openai/gpt-oss-120b` on Groq):**
   - Clear Red / Amber / Green verdict with risk manipulation meter, confidence score, and **Read Aloud** voice option.
-  - Quotes the exact manipulative hooks (*Isolation & Secrecy*, *Fake Authority*, *Illegal Parcel Panic*, *Coerced Payment / Screen Share*).
+  - **"What the Scammer Will Say Next":** 2–3 predicted next pressure tactics paired with plain-English counters.
+  - Quotes exact manipulative hooks (*Isolation & Secrecy*, *Fake Authority*, *Illegal Parcel Panic*, *Coerced Payment / Screen Share*).
   - Gives a verbatim **"Say This Out Loud, Then Hang Up"** script + **3 Counter-Questions** to expose a fake officer immediately.
-- **Break the Isolation Escape Kit & Family Safety Card:**
-  - 1-tap pre-filled **WhatsApp SOS message** to a trusted family member or friend (saved locally for quick reuse).
-  - **Downloadable Family Safety Card (PNG / Print)** personalized with a trusted family contact's number and **1930** helpline for elderly parents.
-  - Direct **1930 Cybercrime Helpline** call button & `cybercrime.gov.in` reporting link.
-- **Zero-Failure Hybrid Guard:** Uses **Groq LPU** for sub-second AI reasoning and automatically falls back to a deterministic Indian-scam rule engine if API rate limits occur.
+- **1930 Report Copy, Escape Kit & Privacy:**
+  - **Copy report for 1930 / cybercrime.gov.in:** 1-tap formatted incident summary (date/time, scam type, risk score, claimed identity, key phrases, original message) + direct link to `cybercrime.gov.in`.
+  - 1-tap pre-filled **WhatsApp SOS message** to a trusted family member or friend + **Downloadable Family Safety Card (PNG / Print)**.
+  - **Privacy-first:** Nothing pasted or recorded is stored in any database, `localStorage`, or server logs.
+- **Zero-Failure Hybrid Guard (8s Timeout Fallback):** Uses **Groq LPU** for sub-second AI reasoning and automatically falls back within 8 seconds to a deterministic Indian-scam keyword rule engine if the API fails, times out, or returns invalid JSON.
 
 ---
 
