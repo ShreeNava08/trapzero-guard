@@ -242,3 +242,60 @@ export const PRACTICE_TURNS = [
     ],
   },
 ];
+
+export const SCAM_TEMPLATES = [
+  {
+    id: 'tpl_digital_arrest',
+    title: 'Digital Arrest',
+    icon: 'video',
+    description: 'Caller keeps you trapped on WhatsApp/Skype video pretending you are detained.',
+    chips: ['stay_on_video', 'keep_secret', 'fake_police_cbi'],
+    sampleText:
+      'You are now under Digital Arrest by Cyber Crime. Stay on this WhatsApp video call, lock your door, and do not tell anyone in your family or an arrest team will arrive in 15 minutes.',
+  },
+  {
+    id: 'tpl_fake_cbi',
+    title: 'Fake CBI / Police',
+    icon: 'shield',
+    description: 'Impersonates CBI, Mumbai Police, or NCB claiming an Aadhaar money-laundering FIR.',
+    chips: ['fake_police_cbi', 'pay_verification'],
+    sampleText:
+      'This is Inspector Deshmukh from CBI Mumbai. Your Aadhaar is linked to a money laundering FIR. Transfer Rs. 75,000 to our RBI verification account immediately to prove your innocence.',
+  },
+  {
+    id: 'tpl_courier',
+    title: 'Courier / Customs parcel',
+    icon: 'package',
+    description: 'Claims a FedEx or DHL parcel in your name was caught with illegal drugs or passports.',
+    chips: ['illegal_parcel', 'fake_police_cbi'],
+    sampleText:
+      'Calling from FedEx Customs Desk. A parcel sent using your Aadhaar to Bangkok was seized with MDMA drugs and 4 passports. Stay on the line while we connect you to Narcotics officers.',
+  },
+  {
+    id: 'tpl_kyc_bank',
+    title: 'KYC / Bank',
+    icon: 'landmark',
+    description: 'Threatens your bank account or SIM will be blocked unless you share OTP or AnyDesk.',
+    chips: ['screen_share', 'pay_verification'],
+    sampleText:
+      'Urgent from Bank KYC Desk: Your account and PAN will be blocked in 30 minutes. Install AnyDesk QuickSupport and share the 9-digit code plus your bank OTP to update KYC.',
+  },
+  {
+    id: 'tpl_job_offer',
+    title: 'Job offer',
+    icon: 'briefcase',
+    description: 'Promises high daily pay for liking videos, then demands "registration" deposits.',
+    chips: ['pay_verification'],
+    sampleText:
+      'Congratulations! You are selected for a work-from-home part-time job paying Rs. 5,000/day. Pay a refundable Rs. 2,500 security deposit via UPI right now to unlock your task portal.',
+  },
+  {
+    id: 'tpl_investment',
+    title: 'Investment',
+    icon: 'trending',
+    description: 'WhatsApp/Telegram VIP stock group promising guaranteed 3x returns in days.',
+    chips: ['pay_verification', 'keep_secret'],
+    sampleText:
+      'VIP Institutional Trading Desk: Deposit Rs. 50,000 into our verified SEBI group account today for guaranteed 300% IPO allotment profits. Keep this private and transfer before 2 PM.',
+  },
+];

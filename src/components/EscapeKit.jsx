@@ -49,25 +49,28 @@ export default function EscapeKit({ scamPattern, verdict, onOpenSafetyCard }) {
   };
 
   return (
-    <section className="rounded-2xl border-2 border-indigo-200 bg-indigo-50/70 p-5 sm:p-6 shadow-sm">
+    <section className="cyber-card border border-cyan-400/35 p-5 sm:p-6">
       <div className="flex items-start gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cyan-500/15 text-[#22D3EE] border border-cyan-400/30">
           <UserCheck className="h-6 w-6" />
         </div>
         <div>
-          <h3 className="text-lg font-bold text-slate-900">
-            Break the Isolation — Check With Someone You Trust
+          <h3 className="text-lg font-extrabold" style={{ color: 'var(--text-primary)' }}>
+            Family alert — break the isolation
           </h3>
-          <p className="mt-1 text-sm text-slate-700">
-            Scammers try to keep you alone and quiet. Send this 1-tap message to a son, daughter,
-            spouse, or friend right now.
+          <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
+            Scammers try to keep you alone and quiet. Send this 1-tap message to a trusted family
+            member or friend right now.
           </p>
         </div>
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+          <span
+            className="text-xs font-semibold uppercase tracking-wide"
+            style={{ color: 'var(--text-muted)' }}
+          >
             Family / Friend Name (Optional)
           </span>
           <input
@@ -75,12 +78,16 @@ export default function EscapeKit({ scamPattern, verdict, onOpenSafetyCard }) {
             value={contactName}
             onChange={(e) => saveContact(e.target.value, contactPhone)}
             placeholder="e.g., Arjun / Daughter"
-            className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+            className="cyber-surface mt-1 w-full px-3.5 py-2.5 text-base focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/30"
+            style={{ color: 'var(--text-primary)' }}
           />
         </label>
 
         <label className="block">
-          <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+          <span
+            className="text-xs font-semibold uppercase tracking-wide"
+            style={{ color: 'var(--text-muted)' }}
+          >
             Their WhatsApp Number (Optional)
           </span>
           <input
@@ -88,12 +95,16 @@ export default function EscapeKit({ scamPattern, verdict, onOpenSafetyCard }) {
             value={contactPhone}
             onChange={(e) => saveContact(contactName, e.target.value)}
             placeholder="e.g., 9876543210"
-            className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+            className="cyber-surface mt-1 w-full px-3.5 py-2.5 text-base focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/30"
+            style={{ color: 'var(--text-primary)' }}
           />
         </label>
       </div>
 
-      <div className="mt-4 rounded-xl border border-indigo-200 bg-white p-3.5 text-sm text-slate-800">
+      <div
+        className="cyber-surface mt-4 p-3.5 text-sm"
+        style={{ color: 'var(--text-secondary)' }}
+      >
         {sosMessage}
       </div>
 
@@ -102,7 +113,7 @@ export default function EscapeKit({ scamPattern, verdict, onOpenSafetyCard }) {
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="min-h-[46px] inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-base font-bold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+          className="min-h-[48px] inline-flex items-center gap-2 rounded-xl bg-[#22C55E] px-4 py-3 text-base font-extrabold text-slate-950 shadow-sm transition hover:bg-green-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-400"
         >
           <MessageCircle className="h-5 w-5" />
           Send on WhatsApp
@@ -111,9 +122,10 @@ export default function EscapeKit({ scamPattern, verdict, onOpenSafetyCard }) {
         <button
           type="button"
           onClick={handleCopy}
-          className="min-h-[46px] inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-800 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+          className="cyber-surface min-h-[48px] inline-flex items-center gap-2 px-4 py-3 text-base font-bold transition hover:border-cyan-400/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+          style={{ color: 'var(--text-primary)' }}
         >
-          {copied ? <Check className="h-5 w-5 text-emerald-600" /> : <Copy className="h-5 w-5" />}
+          {copied ? <Check className="h-5 w-5 text-[#22C55E]" /> : <Copy className="h-5 w-5" />}
           {copied ? 'Copied!' : 'Copy Alert Message'}
         </button>
 
@@ -121,7 +133,7 @@ export default function EscapeKit({ scamPattern, verdict, onOpenSafetyCard }) {
           <button
             type="button"
             onClick={onOpenSafetyCard}
-            className="min-h-[46px] inline-flex items-center gap-2 rounded-xl border border-indigo-300 bg-white px-4 py-3 text-base font-semibold text-indigo-800 transition hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+            className="min-h-[48px] inline-flex items-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-500/10 px-4 py-3 text-base font-bold text-[#22D3EE] transition hover:bg-cyan-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
           >
             <CreditCard className="h-5 w-5" />
             Save Family Card
@@ -129,24 +141,25 @@ export default function EscapeKit({ scamPattern, verdict, onOpenSafetyCard }) {
         )}
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-indigo-200/80 pt-4 text-sm">
-        <div className="flex items-center gap-2 font-semibold text-rose-800">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-700/40 pt-4 text-sm">
+        <div className="flex items-center gap-2 font-semibold text-red-400">
           <ShieldAlert className="h-5 w-5 shrink-0" />
           <span>Lost money or shared OTP? Act immediately:</span>
         </div>
         <div className="flex flex-wrap gap-2">
           <a
             href="tel:1930"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-rose-700 px-3.5 py-2 font-bold text-white hover:bg-rose-800"
+            className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl bg-[#EF4444] px-3.5 py-2 font-bold text-white hover:bg-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
           >
             <PhoneCall className="h-4 w-4" />
-            Call 1930 (Cyber Helpline)
+            Call 1930
           </a>
           <a
             href="https://cybercrime.gov.in/"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3.5 py-2 font-semibold text-rose-800 hover:bg-rose-50"
+            className="cyber-surface min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 font-semibold hover:border-red-400/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+            style={{ color: 'var(--text-primary)' }}
           >
             cybercrime.gov.in
             <ExternalLink className="h-4 w-4" />
